@@ -1,0 +1,48 @@
+serviceAccount:
+  create: true
+  name: mimir
+
+mimir:
+  structuredConfig:
+    multitenancy_enabled: false
+    common:
+      storage:
+        backend: s3
+        s3:
+          region: eu-central-1
+    blocks_storage:
+      s3:
+        bucket_name: example-123456789012-obs-mimir
+    alertmanager_storage:
+      s3:
+        bucket_name: example-123456789012-obs-mimir
+    ruler_storage:
+      s3:
+        bucket_name: example-123456789012-obs-mimir
+    limits:
+      compactor_blocks_retention_period: 90d
+
+ingester:
+  replicas: 2
+  nodeSelector:
+    kubernetes.io/arch: arm64
+distributor:
+  replicas: 2
+  nodeSelector:
+    kubernetes.io/arch: arm64
+querier:
+  replicas: 2
+  nodeSelector:
+    kubernetes.io/arch: arm64
+query_frontend:
+  replicas: 1
+  nodeSelector:
+    kubernetes.io/arch: arm64
+store_gateway:
+  replicas: 1
+  nodeSelector:
+    kubernetes.io/arch: arm64
+compactor:
+  replicas: 1
+  nodeSelector:
+    kubernetes.io/arch: arm64

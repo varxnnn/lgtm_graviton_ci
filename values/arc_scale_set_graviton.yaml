@@ -1,0 +1,42 @@
+githubConfigUrl: "https://github.com/example-org"
+githubConfigSecret: github-app-secret
+
+runnerScaleSetName: "graviton-runners"
+minRunners: 1
+maxRunners: 30
+
+controllerServiceAccount:
+  namespace: arc-systems
+  name: arc-controller-gha-rs-controller
+
+containerMode:
+  type: "dind"
+
+listenerTemplate:
+  spec:
+    containers:
+      - name: listener
+        ports:
+          - containerPort: 8080
+            name: metrics
+
+template:
+  spec:
+    nodeSelector:
+      kubernetes.io/arch: arm64
+      workload-class: ci
+    tolerations:
+      - key: workload-class
+        operator: Equal
+        value: ci
+        effect: NoSchedule
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:2.321.0
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests:
+            cpu: "1"
+            memory: 2Gi
+          limits:
+            memory: 4Gi

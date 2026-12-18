@@ -1,0 +1,91 @@
+# Passed directly into Grafana Helm chart values under alerting provisioning.
+# Verify exact listener metric names against /metrics in your deployed ARC release.
+alerting:
+  ci-runner-rules.yaml:
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: ci_runner_queue_health
+        folder: CI Platform
+        interval: 1m
+        rules:
+          - uid: ci-queue-wait-high
+            title: CIRunnerQueueWaitHigh
+            condition: C
+            data:
+              - refId: A
+                datasourceUid: mimir
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                model:
+                  expr: histogram_quantile(0.95, sum(rate(gha_job_startup_duration_seconds_bucket[10m])) by (le))
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [120]
+            for: 5m
+            annotations:
+              summary: "CI runner p95 queue wait exceeded 120 seconds"
+              description: "Jobs on graviton-runners are waiting longer than 2 minutes to start. Check Karpenter Spot fulfillment and minRunners prescaling."
+            labels:
+              severity: warning
+              team: platform
+          - uid: ci-pending-jobs-saturation
+            title: CIRunnerPendingBacklogSaturation
+            condition: C
+            data:
+              - refId: A
+                datasourceUid: mimir
+                relativeTimeRange:
+                  from: 300
+                  to: 0
+                model:
+                  expr: sum(gha_assigned_jobs - gha_running_jobs)
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [24]
+            for: 5m
+            annotations:
+              summary: "Pending CI jobs backlog exceeds 80 percent of maxRunners"
+              description: "More than 24 jobs are assigned and waiting to execute against maxRunners=30."
+            labels:
+              severity: critical
+              team: platform
+          - uid: ci-zero-runners-online
+            title: CIRunnerZeroOnlineWithQueuedJobs
+            condition: C
+            data:
+              - refId: A
+                datasourceUid: mimir
+                relativeTimeRange:
+                  from: 300
+                  to: 0
+                model:
+                  expr: sum(gha_assigned_jobs) > 0 and sum(gha_registered_runners) == 0
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [0]
+            for: 3m
+            annotations:
+              summary: "Queued CI jobs present with zero registered Graviton runners"
+            labels:
+              severity: critical
+              team: platform

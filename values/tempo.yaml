@@ -1,0 +1,41 @@
+serviceAccount:
+  create: true
+  name: tempo
+
+storage:
+  trace:
+    backend: s3
+    s3:
+      bucket: example-123456789012-obs-tempo
+      region: eu-central-1
+
+traces:
+  otlp:
+    grpc:
+      enabled: true
+    http:
+      enabled: true
+
+metricsGenerator:
+  enabled: true
+  config:
+    storage:
+      remote_write:
+        - url: http://mimir-gateway.observability.svc.cluster.local/api/v1/push
+
+distributor:
+  replicas: 2
+  nodeSelector:
+    kubernetes.io/arch: arm64
+ingester:
+  replicas: 2
+  nodeSelector:
+    kubernetes.io/arch: arm64
+querier:
+  replicas: 2
+  nodeSelector:
+    kubernetes.io/arch: arm64
+compactor:
+  replicas: 1
+  nodeSelector:
+    kubernetes.io/arch: arm64

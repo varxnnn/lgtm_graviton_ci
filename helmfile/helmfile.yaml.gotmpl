@@ -1,0 +1,61 @@
+repositories:
+  - name: grafana
+    url: https://grafana.github.io/helm-charts
+
+helmDefaults:
+  atomic: true
+  cleanupOnFail: true
+  wait: true
+  timeout: 420
+
+releases:
+  - name: loki
+    namespace: observability
+    createNamespace: true
+    chart: grafana/loki
+    version: {{ env "LOKI_CHART_VERSION" | default "6.24.0" }}
+    values:
+      - ../values/loki.yaml
+
+  - name: mimir
+    namespace: observability
+    createNamespace: true
+    chart: grafana/mimir-distributed
+    version: {{ env "MIMIR_CHART_VERSION" | default "5.5.1" }}
+    values:
+      - ../values/mimir.yaml
+
+  - name: tempo
+    namespace: observability
+    createNamespace: true
+    chart: grafana/tempo-distributed
+    version: {{ env "TEMPO_CHART_VERSION" | default "1.29.0" }}
+    values:
+      - ../values/tempo.yaml
+
+  - name: grafana
+    namespace: observability
+    createNamespace: true
+    chart: grafana/grafana
+    version: {{ env "GRAFANA_CHART_VERSION" | default "8.8.2" }}
+    values:
+      - ../values/grafana.yaml
+      - ../alerts/ci_runner_alerts.yaml
+
+  - name: arc-controller
+    namespace: arc-systems
+    createNamespace: true
+    chart: oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set-controller
+    version: {{ env "ARC_CHART_VERSION" | default "0.10.1" }}
+    values:
+      - ../values/arc_controller.yaml
+
+  - name: graviton-runners
+    namespace: arc-runners
+    createNamespace: true
+    needs:
+      - arc-systems/arc-controller
+    chart: oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set
+    version: {{ env "ARC_CHART_VERSION" | default "0.10.1" }}
+    values:
+      - ../values/arc_scale_set_graviton.yaml
