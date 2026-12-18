@@ -1,0 +1,6 @@
+aws_region           = "eu-central-1"
+cluster_name         = "example-eks-prod"
+bucket_prefix        = "example-123456789012-obs"
+loki_retention_days  = 30
+tempo_retention_days = 14
+mimir_retention_days = 90
