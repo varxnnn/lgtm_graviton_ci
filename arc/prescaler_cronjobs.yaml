@@ -1,0 +1,105 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: peak-prescale-up
+  namespace: arc-runners
+spec:
+  # 03:00 UTC Monday through Friday (08:30 IST start of peak dev hours)
+  schedule: "0 3 * * 1-5"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: arc-minrunners-prescaler
+          # Required: kubectl patches autoscalingrunnersets via the in-cluster Kubernetes API.
+          automountServiceAccountToken: true
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: patch-min-runners
+              image: registry.k8s.io/kubectl:v1.31.4
+              command:
+                - /bin/kubectl
+                - patch
+                - autoscalingrunnerset
+                - graviton-runners
+                - --namespace=arc-runners
+                - --type=merge
+                - -p={"spec":{"minRunners":8}}
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 65532
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: offpeak-scale-down
+  namespace: arc-runners
+spec:
+  # 15:00 UTC Monday through Friday (20:30 IST end of peak dev hours)
+  schedule: "0 15 * * 1-5"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: arc-minrunners-prescaler
+          # Required: kubectl patches autoscalingrunnersets via the in-cluster Kubernetes API.
+          automountServiceAccountToken: true
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: patch-min-runners
+              image: registry.k8s.io/kubectl:v1.31.4
+              command:
+                - /bin/kubectl
+                - patch
+                - autoscalingrunnerset
+                - graviton-runners
+                - --namespace=arc-runners
+                - --type=merge
+                - -p={"spec":{"minRunners":1}}
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 65532
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi
